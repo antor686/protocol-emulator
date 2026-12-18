@@ -1,27 +1,62 @@
 /*
- * Copyright (c) 2024 Your Name
+ * Programmable protocol emulator - initial processor core.
+ * Copyright (c) 2026
  * SPDX-License-Identifier: Apache-2.0
  */
-
 `default_nettype none
 
-module tt_um_example (
-    input  wire [7:0] ui_in,    // Dedicated inputs
-    output wire [7:0] uo_out,   // Dedicated outputs
-    input  wire [7:0] uio_in,   // IOs: Input path
-    output wire [7:0] uio_out,  // IOs: Output path
-    output wire [7:0] uio_oe,   // IOs: Enable path (active high: 0=input, 1=output)
-    input  wire       ena,      // always 1 when the design is powered, so you can ignore it
-    input  wire       clk,      // clock
-    input  wire       rst_n     // reset_n - low to reset
+module tt_um_antor686_protocol_emulator (
+    input  wire [7:0] ui_in,
+    output wire [7:0] uo_out,
+    input  wire [7:0] uio_in,
+    output wire [7:0] uio_out,
+    output wire [7:0] uio_oe,
+    input  wire       ena,
+    input  wire       clk,
+    input  wire       rst_n
 );
+    wire [7:0] gpio_out;
+    wire [7:0] gpio_oe;
+    wire running;
+    wire [3:0] pc_status;
 
-  // All output pins must be assigned. If not used, assign to 0.
-  assign uo_out  = ui_in + uio_in;  // Example: ou_out is the sum of ui_in and uio_in
-  assign uio_out = 0;
-  assign uio_oe  = 0;
+    // ui_in[7] = program write enable
+    // ui_in[6] = byte select (0 low byte, 1 high byte)
+    // ui_in[5] = start (rising edge)
+    // ui_in[4] = stop
+    // ui_in[3:0] = instruction word address
+    reg start_d;
+    wire start_pulse = ui_in[5] & ~start_d;
 
-  // List all unused inputs to prevent warnings
-  wire _unused = &{ena, clk, rst_n, 1'b0};
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n)
+            start_d <= 1'b0;
+        else
+            start_d <= ui_in[5];
+    end
+
+    processor cpu (
+        .clk(clk),
+        .rst_n(rst_n),
+        .prog_we(ui_in[7]),
+        .prog_byte_sel(ui_in[6]),
+        .prog_addr(ui_in[3:0]),
+        .prog_data(uio_in),
+        .start(start_pulse),
+        .stop(ui_in[4]),
+        .gpio_in(uio_in),
+        .gpio_out(gpio_out),
+        .gpio_oe(gpio_oe),
+        .running(running),
+        .pc_status(pc_status)
+    );
+
+    assign uio_out = gpio_out;
+    assign uio_oe  = running ? gpio_oe : 8'h00;
+
+    // Status: bit 0 running; bits 4:1 current PC; bit 7 design enabled.
+    assign uo_out = {ena, 2'b00, pc_status, running};
 
 endmodule
+
+`default_nettype wire
