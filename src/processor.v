@@ -48,7 +48,7 @@ module processor (
     wire [1:0] rd;
     wire [1:0] rs;
     wire [7:0] imm;
-
+    wire _unused = &{zero_flag, 1'b0};
     instruction_decoder decoder (
         .instr(instr),
         .opcode(opcode),
