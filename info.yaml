@@ -6,7 +6,7 @@ project:
   description: "A small programmable GPIO sequencing processor for serial protocol emulation."
   language: "Verilog"
   clock_hz: 60000000
-  tiles: "1x1"
+  tiles: "8x4"
   top_module: "tt_um_antor686_protocol_emulator"
   source_files:
     - "project.v"
