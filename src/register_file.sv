@@ -3,10 +3,10 @@ module register_file(input logic clk,input logic rst_n,input logic wr_en,input l
  logic [31:0] regs[0:31]; integer i;
  always_ff @(posedge clk or negedge rst_n) begin
   if(!rst_n) begin for(i=0;i<32;i=i+1) regs[i]<=0; end
-  else if(wr_en && addr<32) regs[addr]<=wr_data;
+  else if(wr_en && addr<32) regs[addr[4:0]]<=wr_data;
  end
  always_comb begin
-  global_control=regs[8'h02];interrupt_enable=regs[8'h04];interrupt_pending_wdata=regs[8'h05];gpio_ownership=regs[8'h06];gpio_map_config=regs[8'h07];gpio_output_reg=regs[8'h09];gpio_oe_reg=regs[8'h0a];trace_control=regs[8'h0b];gpio_input_invert=regs[8'h0d];gpio_output_invert=regs[8'h0e];engine0_control=regs[8'h10];engine0_pc_write=regs[8'h12];engine1_control=regs[8'h18];engine1_pc_write=regs[8'h1a];
+  global_control=regs[5'h02];interrupt_enable=regs[5'h04];interrupt_pending_wdata=regs[5'h05];gpio_ownership=regs[5'h06];gpio_map_config=regs[5'h07];gpio_output_reg=regs[5'h09];gpio_oe_reg=regs[5'h0a];trace_control=regs[5'h0b];gpio_input_invert=regs[5'h0d];gpio_output_invert=regs[5'h0e];engine0_control=regs[5'h10];engine0_pc_write=regs[5'h12];engine1_control=regs[5'h18];engine1_pc_write=regs[5'h1a];
   reg_write_pulse=wr_en;reg_write_addr=addr;reg_write_data=wr_data;pending_clear=wr_en&&(addr==8'h05);
   case(addr)
    8'h00:rd_data=32'h50454d55;8'h01:rd_data=32'h00010000;8'h02:rd_data=global_control;8'h03:rd_data=global_status;8'h04:rd_data=interrupt_enable;8'h05:rd_data={22'b0,interrupt_pending_status};8'h06:rd_data=gpio_ownership;8'h07:rd_data=gpio_map_config;8'h08:rd_data=gpio_input;8'h09:rd_data=gpio_output;8'h0a:rd_data=gpio_oe;8'h0b:rd_data=trace_control;8'h0c:rd_data=trace_status;8'h0d:rd_data=gpio_input_invert;8'h0e:rd_data=gpio_output_invert;
