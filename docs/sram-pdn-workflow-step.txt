@@ -1,0 +1,4 @@
+# Merge this step into the existing GDS workflow immediately BEFORE
+# the Tiny Tapeout GDS action. Do not use this file as a standalone workflow.
+- name: Fetch IHP SRAM PDN helper
+  run: bash scripts/fetch_sram_pdn_support.sh

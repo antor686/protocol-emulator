@@ -8,6 +8,7 @@ module execution_engine #(
     input  logic        stop,
     input  logic [7:0]  start_pc,
     input  logic [31:0] instruction,
+    input  logic        imem_grant,
     input  logic [23:0] gpio_in,
     output logic [7:0]  imem_addr,
     output logic        imem_read,
@@ -51,6 +52,7 @@ module execution_engine #(
     logic signed [18:0] branch_target;
     logic [31:0] scratch [0:31];
     logic [23:0] gpio_out_reg, gpio_oe_reg;
+    integer i;
 
     instruction_decoder decoder (
         .instruction(instruction), .opcode(opcode), .reg_a(reg_a),
@@ -64,7 +66,7 @@ module execution_engine #(
     assign operand_a = bank_read_data_a;
     assign operand_b = is_three_operand ? bank_read_data_a : bank_read_data_b;
     assign operand_c = bank_read_data_b;
-    assign branch_target = $signed({11'd0, pc}) + 19'sd1 + $signed({{2{immediate[16]}}, immediate});
+    assign branch_target = $signed({11'd0, pc}) + 19'sd1 + immediate;
 
     register_bank registers (
         .clk(clk), .rst_n(rst_n),
@@ -132,6 +134,7 @@ module execution_engine #(
             rx_push <= 1'b0;
             rx_push_data <= 32'd0;
             tx_pop <= 1'b0;
+            for (i = 0; i < 32; i = i + 1) scratch[i] <= 32'd0;
         end else begin
             rx_push <= 1'b0;
             tx_pop <= 1'b0;
@@ -153,7 +156,7 @@ module execution_engine #(
 
             if (running && !stop) begin
                 case (state)
-                    S_FETCH: state <= S_EXEC;
+                    S_FETCH: if (imem_grant) state <= S_EXEC;
                     S_EXEC: begin
                         cycle_count <= cycle_count + 1'b1;
                         if (illegal_instruction) begin
@@ -212,7 +215,7 @@ module execution_engine #(
                                 6'h11: begin
                                     if (immediate < 0) begin fault <= 1'b1; pc <= pc + 1'b1; state <= S_FETCH; end
                                     else begin
-                                        delay_remaining <= {{15{immediate[16]}}, immediate};
+                                        delay_remaining <= immediate;
                                         pc <= pc + 1'b1;
                                         if (immediate == 0) state <= S_FETCH; else state <= S_DELAY;
                                     end

@@ -65,3 +65,15 @@ make
 ```
 
 The supplied `test_system.py` includes reset/idle, decoder field, dual-read register-bank, FIFO full/empty/order/simultaneous-operation, and GPIO mapping/ownership tests. The integrated host-SPI and two-engine protocol tests remain to be expanded as the host transaction behavior is exercised. The UART/SPI/I2C files under `firmware/` are program sketches, not yet verified end-to-end protocol demonstrations.
+
+## IHP SRAM instruction memory
+
+The 256x32 instruction memory is now implemented using two 256x16 IHP
+SG13CMOS5L SRAM macros. Both engines share the single physical read port;
+round-robin arbitration grants one fetch per cycle when both engines request.
+The non-granted engine remains in the fetch state. Host program writes are
+broadcast to both 16-bit halves. Firmware must be uploaded after reset/power-up
+because SRAM is volatile and is not cleared by reset.
+
+For simulation, `-DSIM` selects `src/sram_model.v`. The physical build uses the
+black-box declaration in `src/sram_bb.v` and macro views from the PDK.

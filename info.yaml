@@ -13,6 +13,8 @@ project:
     - "instruction_decoder.sv"
     - "execution_alu.sv"
     - "register_bank.sv"
+    - "sram_bb.v"
+    - "sram_model.v"
     - "instruction_memory.sv"
     - "fifo_sync.sv"
     - "timing_unit.sv"
