@@ -73,3 +73,18 @@ The next revision adjusts two LibreLane settings based on the post-CTS detailed-
 - `PL_RESIZER_HOLD_SLACK_MARGIN: 0.02` reduces the positive hold over-repair target from 0.10 ns. The failed run inserted 8,144 hold buffers before detailed placement. This still asks the resizer to repair negative hold slack; it reduces the extra positive margin, rather than disabling hold repair.
 
 These are targeted placement/timing-repair changes, not a claim that placement or timing will pass. Recheck the post-CTS hold reports and detailed-placement checks in the next run. The PSM unconnected-shape warnings occur before/around the SRAM stripe extension and remain a separate signoff item; do not waive LVS or final power-connectivity checks based solely on this placement adjustment.
+
+### Stage 3 placement follow-up
+
+The latest run passed the earlier placement attempt further but stopped at
+`DPL-0033`: one `sg13cmos5l_tiehi` instance overlapped a flip-flop after the
+detailed-placement mirroring pass. The next configuration iteration:
+- expands detailed-placement search to 1000 µm horizontally and 500 µm vertically;
+- disables post-placement cell mirroring so it cannot reintroduce a local overlap;
+- sets the hold-repair over-fix margin to 0 ns. Hold repair remains enabled; this
+  removes only the extra positive-slack margin, not negative hold-slack repair.
+
+These are placement/timing-closure experiments, not proof of legal placement or
+timing closure. Re-run the full flow and inspect the new DPL and hold reports.
+The earlier PSM-0069 power-connectivity warnings are independent and remain a
+signoff item; do not waive final LVS/power-connectivity checks.
