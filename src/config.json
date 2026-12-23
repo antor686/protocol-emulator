@@ -2,7 +2,7 @@
   "//": "Only export pin area in LEF (without any connected nets)",
   "PL_TARGET_DENSITY_PCT": 60,
   "CLOCK_PERIOD": 20,
-  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,
+  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.02,
   "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.05,
   "RUN_LINTER": 1,
   "LINTER_INCLUDE_PDK_MODELS": 1,
@@ -82,5 +82,8 @@
   "FP_PDN_VWIDTH": 2.1,
   "FP_PDN_VSPACING": 3.52,
   "FP_PDN_VOFFSET": 6.15,
-  "FP_PDN_MULTILAYER": 0
+  "FP_PDN_MULTILAYER": 0,
+  "//placement_legalizer_note": "Increase detailed-placement vertical search range so the remaining CTS/hold-repair cells can move around fixed SRAM macros and placement blockages.",
+  "PL_MAX_DISPLACEMENT_Y": 250,
+  "//hold_repair_note": "Use a smaller positive hold margin to avoid thousands of unnecessary delay buffers; actual negative hold slack is still repaired."
 }

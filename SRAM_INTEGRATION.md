@@ -64,3 +64,12 @@ cleared by reset, matching physical SRAM behavior.
 5. Global placement must complete. Area fit is not claimed by this bundle.
 
 Reference: https://github.com/TinyTapeout/ttihp-cmos5l-sram-example
+
+## Placement tuning after the first SRAM-enabled GDS attempt
+
+The next revision adjusts two LibreLane settings based on the post-CTS detailed-placement log:
+
+- `PL_MAX_DISPLACEMENT_Y: 250` increases the detailed-placement vertical search limit from the 100 µm used in the failed run. The two remaining overlaps were between a tie cell/register and a clock buffer/register; allowing a larger legalizer search region gives the cells more legal rows to move into.
+- `PL_RESIZER_HOLD_SLACK_MARGIN: 0.02` reduces the positive hold over-repair target from 0.10 ns. The failed run inserted 8,144 hold buffers before detailed placement. This still asks the resizer to repair negative hold slack; it reduces the extra positive margin, rather than disabling hold repair.
+
+These are targeted placement/timing-repair changes, not a claim that placement or timing will pass. Recheck the post-CTS hold reports and detailed-placement checks in the next run. The PSM unconnected-shape warnings occur before/around the SRAM stripe extension and remain a separate signoff item; do not waive LVS or final power-connectivity checks based solely on this placement adjustment.
