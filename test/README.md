@@ -6,7 +6,7 @@ This bundle implements the Revision 1.0 architecture as synthesizable SystemVeri
 
 - `protocol_emulator_top.sv`: Tiny Tapeout wrapper and subsystem integration.
 - `execution_engine.sv`: two independent instruction engines, instantiated twice.
-- `instruction_memory.sv`: 256 x 32-bit shared memory with two synchronous execution read ports and one host write port.
+- `instruction_memory.sv`: 256 x 32-bit shared single-port instruction memory. The two engines share its read port through round-robin arbitration; host writes are accepted only while both engines are halted.
 - `instruction_decoder.sv`, `execution_alu.sv`, `register_bank.sv`: ISA decode, ALU and per-engine register bank.
 - `fifo_sync.sv`: 16 x 32-bit FIFO used for each engine TX/RX path.
 - `gpio_controller.sv`: 24 logical GPIO channels, synchronized inputs, ownership checks and logical-to-physical mapping.
@@ -68,8 +68,10 @@ The supplied `test_system.py` includes reset/idle, decoder field, dual-read regi
 
 ## IHP SRAM instruction memory
 
-The 256x32 instruction memory is now implemented using two 256x16 IHP
-SG13CMOS5L SRAM macros. Both engines share the single physical read port;
+The 256x32 instruction memory is implemented using two 256x16 IHP
+SG13CMOS5L SRAM macros. Host write data is staged on the falling clock edge
+to satisfy the macro input hold requirement and avoid excessive post-CTS hold
+buffer insertion. Both engines share the single physical read port;
 round-robin arbitration grants one fetch per cycle when both engines request.
 The non-granted engine remains in the fetch state. Host program writes are
 broadcast to both 16-bit halves. Firmware must be uploaded after reset/power-up

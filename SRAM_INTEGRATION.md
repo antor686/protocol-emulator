@@ -88,3 +88,42 @@ These are placement/timing-closure experiments, not proof of legal placement or
 timing closure. Re-run the full flow and inspect the new DPL and hold reports.
 The earlier PSM-0069 power-connectivity warnings are independent and remain a
 signoff item; do not waive final LVS/power-connectivity checks.
+
+
+## Stage 4: SRAM write-data hold-timing correction
+
+The latest detailed-routing timeout was traced to a timing-repair problem, not
+only to router settings. After CTS, OpenROAD found **7,509 hold-violating
+endpoints**, and inserted **7,594 hold buffers**. The worst repeated endpoints
+were the two SRAM macros' `A_DIN[*]` pins. Those buffers increased movable
+instance area by approximately 14% and contributed substantially to routing
+congestion. Global placement also reported weighted congestion above 1.0, and
+global routing finished with congestion. Detailed routing then spent hours
+reducing tens of thousands of violations before the workflow timeout.
+
+The RTL now captures the 32-bit instruction write-data bus on the falling
+edge of `clk` before it reaches the SRAM macros. The host SPI interface updates
+`word_data` on the rising edge and holds it until the next rising edge, so the
+falling-edge stage provides a half-cycle of stable data before the SRAM's
+rising-edge write. The host write-enable/address protocol is unchanged; the
+SRAM write still occurs on the next rising edge at which the registered
+`write_enable` is active. This is intended to remove the extreme hold repair
+requirement on the macro data pins without disabling hold repair.
+
+`GRT_RESIZER_HOLD_SLACK_MARGIN` is also set to 0 ns, matching the existing
+`PL_RESIZER_HOLD_SLACK_MARGIN` setting. Negative hold slack remains subject to
+repair; the change removes only extra positive margin.
+
+### What to check in the next run
+
+1. In the post-CTS timing-repair log, check whether the 7,509 SRAM `A_DIN[*]`
+   endpoints disappear or fall sharply.
+2. Check that the inserted hold-buffer count is no longer in the thousands.
+3. Check global-placement congestion and the global-routing congestion report.
+4. Confirm host firmware writes still pass simulation, since the write-data
+   bus now crosses a falling-edge staging register.
+5. Recheck SRAM PDN connectivity/LVS independently; the earlier `PSM-0069`
+   warnings are not fixed by this RTL timing change.
+
+This is a targeted timing/physical-design correction. It is not a claim that
+detailed routing, LVS, DRC, or tapeout signoff now passes.
