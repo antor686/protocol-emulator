@@ -87,5 +87,7 @@
   "PL_MAX_DISPLACEMENT_Y": 500,
   "//hold_repair_note": "Use a smaller positive hold margin to avoid thousands of unnecessary delay buffers; actual negative hold slack is still repaired.",
   "PL_MAX_DISPLACEMENT_X": 1000,
-  "PL_OPTIMIZE_MIRRORING": false
+  "PL_OPTIMIZE_MIRRORING": false,
+  "RUN_POST_CTS_RESIZER_TIMING": false,
+  "RUN_POST_GRT_RESIZER_TIMING": true
 }

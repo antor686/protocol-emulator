@@ -79,3 +79,6 @@ because SRAM is volatile and is not cleared by reset.
 
 For simulation, `-DSIM` selects `src/sram_model.v`. The physical build uses the
 black-box declaration in `src/sram_bb.v` and macro views from the PDK.
+
+
+Stage 5 note: the instruction SRAM command, address, and data are captured on the falling edge and consumed by the macro on the following rising edge. The post-CTS hold-repair step is deferred to post-global-route timing repair; verify the final timing reports in the pinned LibreLane flow.

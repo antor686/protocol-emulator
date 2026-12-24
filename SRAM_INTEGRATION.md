@@ -127,3 +127,39 @@ repair; the change removes only extra positive margin.
 
 This is a targeted timing/physical-design correction. It is not a claim that
 detailed routing, LVS, DRC, or tapeout signoff now passes.
+
+
+## Stage 5: SRAM input timing and deferred hold repair
+
+The latest CI log failed in `OpenROAD.ResizerTimingPostCTS`, not in detailed
+routing. The log reported 7,441 hold-violating endpoints before repair and
+inserted 7,480 hold buffers. The worst endpoints included
+`core.imem.imem_hi/A_ADDR[7]` and `core.imem.imem_lo/A_ADDR[6]`
+(WNS approximately -0.390 ns). The post-repair placement still had 36
+overlaps / padding violations and 73 unresolved legalizer violations.
+
+The previous falling-edge register only captured SRAM write data. Stage 5
+captures the complete SRAM command bundle on the falling edge: address,
+enable, write/read controls, and write data. This directly targets the
+observed macro address hold paths while retaining the same synchronous
+macro access edge (the SRAM consumes the registered request on the next
+rising edge).
+
+The flow configuration also defers timing repair from immediately after CTS
+to after global routing:
+
+- `RUN_POST_CTS_RESIZER_TIMING: false`
+- `RUN_POST_GRT_RESIZER_TIMING: true`
+- `GRT_RESIZER_HOLD_SLACK_MARGIN: 0.0`
+
+The post-CTS log reported no setup violations, so the failing post-CTS step
+was dominated by hold repair and its resulting placement congestion. Deferring
+hold repair allows the placer to legalize the design before hold buffers are
+inserted, and gives the later repair step routed/global-route parasitics.
+LibreLane documents post-GRT timing repair as experimental; this setting must
+be validated in the user's pinned flow version.
+
+This change is not a waiver of hold timing. Final setup/hold reports must
+show clean timing after post-GRT repair, and final SRAM power connectivity /
+LVS checks remain required. No placement checks, hold checks, or LVS checks
+are disabled.

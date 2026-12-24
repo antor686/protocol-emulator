@@ -42,7 +42,7 @@ module protocol_emulator_top(input wire [7:0] ui_in,output wire [7:0] uo_out,inp
  end
  assign mem_re0=imem_read_grant;
  assign mem_addr0=imem_selected_addr;
- instruction_memory imem(.clk(clk),.read_enable(mem_re0),.read_addr(mem_addr0),
+ instruction_memory imem(.clk(clk),.rst_n(reset_n),.read_enable(mem_re0),.read_addr(mem_addr0),
    .read_data(mem_read0),.write_enable(imem_we),.write_addr(imem_waddr),.write_data(imem_wdata));
  assign engine0_reset_n=reset_n && !(host_word_valid && host_cmd==8'h07 && host_addr[0]==0 && host_word_data[2]);
  assign engine1_reset_n=reset_n && !(host_word_valid && host_cmd==8'h07 && host_addr[0]==1 && host_word_data[2]);
