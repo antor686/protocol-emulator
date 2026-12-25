@@ -88,6 +88,12 @@
   "//hold_repair_note": "Use a smaller positive hold margin to avoid thousands of unnecessary delay buffers; actual negative hold slack is still repaired.",
   "PL_MAX_DISPLACEMENT_X": 1000,
   "PL_OPTIMIZE_MIRRORING": false,
-  "RUN_POST_CTS_RESIZER_TIMING": false,
-  "RUN_POST_GRT_RESIZER_TIMING": true
+  "RUN_POST_CTS_RESIZER_TIMING": true,
+  "RUN_POST_GRT_RESIZER_TIMING": false,
+  "CTS_CLK_BUFFER_LIST": [
+    "sg13cmos5l_buf_4",
+    "sg13cmos5l_buf_2"
+  ],
+  "CTS_ROOT_BUFFER": "sg13cmos5l_buf_16",
+  "CTS_OBSTRUCTION_AWARE": true
 }
