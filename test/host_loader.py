@@ -44,14 +44,16 @@ class ProtocolEmulatorHost:
     def load_program(self, start_address, words):
         self.write_words(WRITE_IMEM, start_address, words)
 
-    def start_engine(self, engine, pc=0):
-        if engine not in (0, 1):
-            raise ValueError("engine must be 0 or 1")
-        self.write_words(WRITE_REG, 0x12 if engine == 0 else 0x1A, [pc])
-        self.write_words(CONTROL, engine, [1])
+    def start_engine(self, engine=0, pc=0):
+        if engine != 0:
+            raise ValueError("the reduced bring-up build has only engine 0")
+        self.write_words(WRITE_REG, 0x12, [pc])
+        self.write_words(CONTROL, 0, [1])
 
-    def stop_engine(self, engine):
-        self.write_words(CONTROL, engine, [2])
+    def stop_engine(self, engine=0):
+        if engine != 0:
+            raise ValueError("the reduced bring-up build has only engine 0")
+        self.write_words(CONTROL, 0, [2])
 
 
 def main():

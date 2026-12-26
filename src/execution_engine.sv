@@ -1,6 +1,7 @@
 `default_nettype none
 module execution_engine #(
-    parameter ENGINE_ID = 0
+    parameter ENGINE_ID = 0,
+    parameter GPIO_WIDTH = 24
 ) (
     input  logic        clk,
     input  logic        rst_n,
@@ -9,11 +10,11 @@ module execution_engine #(
     input  logic [7:0]  start_pc,
     input  logic [31:0] instruction,
     input  logic        imem_grant,
-    input  logic [23:0] gpio_in,
+    input  logic [GPIO_WIDTH-1:0] gpio_in,
     output logic [7:0]  imem_addr,
     output logic        imem_read,
-    output logic [23:0] gpio_out,
-    output logic [23:0] gpio_oe,
+    output logic [GPIO_WIDTH-1:0] gpio_out,
+    output logic [GPIO_WIDTH-1:0] gpio_oe,
     output logic        rx_push,
     output logic [31:0] rx_push_data,
     input  logic        rx_full,
@@ -50,9 +51,7 @@ module execution_engine #(
     logic [31:0] delay_remaining;
     logic [31:0] wait_elapsed;
     logic signed [18:0] branch_target;
-    logic [31:0] scratch [0:31];
-    logic [23:0] gpio_out_reg, gpio_oe_reg;
-    integer i;
+    logic [GPIO_WIDTH-1:0] gpio_out_reg, gpio_oe_reg;
 
     instruction_decoder decoder (
         .instruction(instruction), .opcode(opcode), .reg_a(reg_a),
@@ -93,19 +92,13 @@ module execution_engine #(
                     bank_write_data = alu_result;
                 end
                 6'h0d: begin
-                    if (immediate >= 0 && immediate < 24) begin
+                    if (immediate >= 0 && immediate < GPIO_WIDTH) begin
                         bank_write_enable = 1'b1;
                         bank_write_data = {31'b0, gpio_in[immediate[4:0]]};
                     end
                 end
                 6'h14: begin
                     if (!tx_empty) begin bank_write_enable = 1'b1; bank_write_data = tx_data; end
-                end
-                6'h17: begin
-                    if (immediate >= 0 && immediate < 32) begin
-                        bank_write_enable = 1'b1;
-                        bank_write_data = scratch[immediate[4:0]];
-                    end
                 end
                 default: begin bank_write_enable = 1'b0; bank_write_data = 32'b0; end
             endcase
@@ -129,12 +122,11 @@ module execution_engine #(
             cycle_count <= 32'd0;
             delay_remaining <= 32'd0;
             wait_elapsed <= 32'd0;
-            gpio_out_reg <= 24'd0;
-            gpio_oe_reg <= 24'd0;
+            gpio_out_reg <= '0;
+            gpio_oe_reg <= '0;
             rx_push <= 1'b0;
             rx_push_data <= 32'd0;
             tx_pop <= 1'b0;
-            for (i = 0; i < 32; i = i + 1) scratch[i] <= 32'd0;
         end else begin
             rx_push <= 1'b0;
             tx_pop <= 1'b0;
@@ -166,9 +158,8 @@ module execution_engine #(
                         end else begin
                             case (opcode)
                                 6'h00: begin pc <= pc + 1'b1; state <= S_FETCH; end
-                                6'h01, 6'h02, 6'h03, 6'h04, 6'h05, 6'h06, 6'h07, 6'h08, 6'h09, 6'h0d, 6'h12, 6'h14, 6'h17: begin
-                                    if (opcode == 6'h0d && (immediate < 0 || immediate >= 24)) fault <= 1'b1;
-                                    if (opcode == 6'h17 && (immediate < 0 || immediate >= 32)) fault <= 1'b1;
+                                6'h01, 6'h02, 6'h03, 6'h04, 6'h05, 6'h06, 6'h07, 6'h08, 6'h09, 6'h0d, 6'h12, 6'h14: begin
+                                    if (opcode == 6'h0d && (immediate < 0 || immediate >= GPIO_WIDTH)) fault <= 1'b1;
                                     if (opcode == 6'h14 && tx_empty) begin
                                         state <= S_EXEC;
                                     end else begin
@@ -195,17 +186,17 @@ module execution_engine #(
                                     state <= S_FETCH;
                                 end
                                 6'h0e: begin
-                                    if (immediate >= 0 && immediate < 24) gpio_out_reg[immediate[4:0]] <= operand_a[0];
+                                    if (immediate >= 0 && immediate < GPIO_WIDTH) gpio_out_reg[immediate[4:0]] <= operand_a[0];
                                     else fault <= 1'b1;
                                     pc <= pc + 1'b1; state <= S_FETCH;
                                 end
                                 6'h0f: begin
-                                    if (immediate >= 0 && immediate < 24) gpio_oe_reg[immediate[4:0]] <= operand_a[0];
+                                    if (immediate >= 0 && immediate < GPIO_WIDTH) gpio_oe_reg[immediate[4:0]] <= operand_a[0];
                                     else fault <= 1'b1;
                                     pc <= pc + 1'b1; state <= S_FETCH;
                                 end
                                 6'h10: begin
-                                    if (operand_a >= 24) begin fault <= 1'b1; pc <= pc + 1'b1; state <= S_FETCH; end
+                                    if (operand_a >= GPIO_WIDTH) begin fault <= 1'b1; pc <= pc + 1'b1; state <= S_FETCH; end
                                     else if (gpio_in[operand_a[4:0]] == operand_c[0]) begin
                                         pc <= pc + 1'b1; state <= S_FETCH; wait_elapsed <= 0;
                                     end else if (immediate < 0 || (immediate != 0 && (wait_elapsed + 1) >= immediate)) begin
@@ -225,10 +216,9 @@ module execution_engine #(
                                 end
                                 6'h15: begin irq_event <= 1'b1; pc <= pc + 1'b1; state <= S_FETCH; end
                                 6'h16: begin running <= 1'b0; halted <= 1'b1; pc <= pc + 1'b1; state <= S_FETCH; end
-                                6'h18: begin
-                                    if (immediate >= 0 && immediate < 32) scratch[immediate[4:0]] <= operand_a;
-                                    else fault <= 1'b1;
-                                    pc <= pc + 1'b1; state <= S_FETCH;
+                                6'h17, 6'h18: begin
+                                    // LOAD/STORE are intentionally disabled in the reduced bring-up build.
+                                    fault <= 1'b1; running <= 1'b0; halted <= 1'b1;
                                 end
                                 default: begin fault <= 1'b1; running <= 1'b0; halted <= 1'b1; end
                             endcase

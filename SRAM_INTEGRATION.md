@@ -1,11 +1,12 @@
 # IHP SG13CMOS5L SRAM integration — first implementation stage
 
-This bundle replaces the 256 x 32 instruction array with two physical
-`RM_IHPSG13_1P_256x16_c2_bm_bist` macros. The two 16-bit macros form one
-256 x 32 single-read-port instruction store. The two execution engines share
-that port through round-robin fetch arbitration; a non-granted engine remains
-in `S_FETCH`. Host firmware writes are broadcast to both halves. SRAM contents
-are volatile and must be uploaded again after power-up/reset.
+This reduced bring-up bundle replaces the 256 x 32 instruction array with two
+physical `RM_IHPSG13_1P_256x16_c2_bm_bist` macros. The two 16-bit macros form
+one 256 x 32 single-read-port instruction store used by the single remaining
+execution engine. Host firmware writes are broadcast to both halves. SRAM
+contents are volatile and must be uploaded again after power-up/reset. This
+bundle intentionally removes engine 1 and other subsystems; see
+`REDUCED_BUILD.md` for the complete temporary feature cut.
 
 ## Required GitHub Actions step
 
@@ -38,14 +39,16 @@ access to raw.githubusercontent.com.
   If the flow's flattened instance names differ, OpenROAD's macro instance
   check will report the actual names; update both config entries consistently.
 
-## Important scope limitation
+## Reduced-build scope limitation
 
-This stage migrates instruction memory only. The two scratchpads, four FIFOs,
-and trace buffer are still RTL arrays and remain candidates for a subsequent
-shared data-memory migration. Do not treat this stage as a completed area fix
-or expect it alone to guarantee placement. The memory macro is single-port,
-so instruction fetches now serialize when both engines request on the same
-cycle. No ISA operation or engine has been removed.
+Only the instruction memory is mapped to SRAM in this milestone. The execution
+engine's 32-word scratchpad is disabled (LOAD/STORE fault), the second engine
+and trace buffer are removed, and the TX/RX FIFOs are reduced to four words
+each. The current top exposes 12 direct GPIO channels and does not include the
+full system register file, event aggregation, interrupt controller, GPIO
+ownership, or trace capture. These are deliberate temporary cuts for the area
+and placement experiment, not final architecture decisions. See
+`REDUCED_BUILD.md` before using firmware or host software from the full design.
 
 ## Simulation
 
@@ -163,3 +166,17 @@ This change is not a waiver of hold timing. Final setup/hold reports must
 show clean timing after post-GRT repair, and final SRAM power connectivity /
 LVS checks remain required. No placement checks, hold checks, or LVS checks
 are disabled.
+
+
+## Stage 6: Corrected timing-flow configuration
+
+The latest failing run actually executed `OpenROAD.ResizerTimingPostCTS` and
+inserted 7,433 hold buffers before detailed placement. The standalone config
+used for that run had `RUN_POST_CTS_RESIZER_TIMING: true`, overriding the
+previous stage-5 deferred-repair setting. Stage 6 sets post-CTS repair off and
+post-global-route repair on, so timing repair is performed using global-route
+parasitics. It also uses the official SG13CMOS5L CTS buffer set
+(`sg13cmos5l_buf_8`, `_4`, `_2`) rather than the reduced deprecated list.
+`CTS_OBSTRUCTION_AWARE` remains enabled. This is a flow correction, not a
+verified timing-closure result; inspect the next run's step list and hold
+reports.
